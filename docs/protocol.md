@@ -83,4 +83,34 @@ the project stays off the resume.
 
 ## Changes after the first run
 
-None yet.
+All of these were made after seeing development data only.
+
+1. **Opening questions use the rewrite.** In the QuAC part of QReCC, the
+   annotator saw the topic on screen, so a conversation can open with "Where
+   was he born?" and never name the person. No cache could resolve that. The
+   first question of each conversation now uses its standalone rewrite, as a
+   chatbot user would have to name the topic. Later questions stay raw.
+2. **Turns whose raw question mentions "this article" are dropped**, for the
+   same reason as rewrites that mention it.
+3. **A sixth method is added: retrieve, then verify.** On development data,
+   every similarity threshold strict enough for the 2% budget rejected almost
+   all repeats, although the nearest entry was often the right one. Similarity
+   finds the entry but cannot decide whether to trust it. The added method
+   takes the nearest entries and lets a small classifier decide. It is fitted
+   on QReCC train conversations that are separate from the ones used to pick
+   thresholds.
+4. **The cache stops before the new question.** Later turns of a conversation
+   carry the new question in their history, so caching them would describe a
+   log that cannot exist: the question asked, yet never answered. Each
+   conversation is now cached up to the turn before its new question. This
+   removes some hard entries, and also some unfair ones.
+5. **Verifier settings are chosen on development data**: which similarity
+   features to keep, and logistic regression or gradient boosting.
+6. **History is the average of the earlier question vectors**, instead of one
+   embedding of the joined questions. The verified hit rate at the 2% budget
+   was 69% instead of 72%, but a lookup needs one new embedding, not two.
+7. **Thresholds come from out-of-fold scores.** The verifier is trained in five
+   folds of conversations, and each lookup is scored by the model that never
+   saw its conversation. This replaces the separate split for thresholds, so
+   the small Gemini sample goes further. The final verifier is then fitted on
+   all development conversations.

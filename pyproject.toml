@@ -1,0 +1,37 @@
+[project]
+name = "semcache"
+version = "0.1.0"
+description = "A semantic cache for multi-turn chat, evaluated on labeled follow-up questions"
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.27", "numpy>=2.0", "scikit-learn>=1.5"]
+
+[project.optional-dependencies]
+local = ["onnxruntime>=1.20", "tokenizers>=0.20,<1"]
+dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.8", "faiss-cpu>=1.9", "matplotlib>=3.9"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/semcache"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+packages = ["semcache", "evaluation"]
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "onnxruntime.*", "tokenizers.*", "faiss.*"]
+ignore_missing_imports = true
