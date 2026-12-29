@@ -16,9 +16,10 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 
 from evaluation.data import load_qrecc
-from evaluation.run import RESULTS
+from evaluation.run import RESULTS, interval
 from semcache.embedders import MiniLM, StoredEmbedder
 from semcache.keys import Query, normalize
 from semcache.retrieval import Passage, PassageIndex, search_text, split
@@ -138,6 +139,15 @@ def describe(ranks: Sequence[int]) -> dict[str, Any]:
     return out
 
 
+def difference(
+    ours: npt.NDArray[np.float64], other: npt.NDArray[np.float64]
+) -> dict[str, float | list[float]]:
+    """Paired difference over the same questions, with its bootstrap interval."""
+    gap = ours - other
+    draws = np.random.default_rng(0).integers(0, len(gap), (2000, len(gap)))
+    return {"mean": round(float(gap.mean()), 4), "mean_95": interval(gap[draws].mean(axis=1))}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("step", choices=["develop", "test"])
@@ -155,11 +165,19 @@ def main() -> None:
     embedder.embed([search_text(n.query, h) for n in needs for h in HISTORY])
 
     scored = {}
+    found = {}
     for name, search in searches.items():
         for turns in HISTORY:
             ranks = first_hits(needs, index, search, lambda n, t=turns: search_text(n.query, t))  # type: ignore[misc]
-            scored[f"{name}, {turns} earlier questions"] = describe(ranks)
-    report: dict[str, Any] = {"passages": len(passages), "questions": len(needs)}
+            method = f"{name}, {turns} earlier questions"
+            scored[method] = describe(ranks)
+            found[method] = np.array([0 < rank <= 5 for rank in ranks], dtype=np.float64)
+    report: dict[str, Any] = {
+        "passages": len(passages),
+        "sections": len({p.section for p in passages}),
+        "sections_with_an_answer": len({n.section for n in needs}),
+        "questions": len(needs),
+    }
     frozen = RESULTS / "retrieval-frozen.json"
     if args.step == "develop":
         report["best"] = max(scored, key=lambda n: scored[n]["recall_at_5"])
@@ -171,7 +189,15 @@ def main() -> None:
         scored[f"{name}, human rewrite"] = describe(
             first_hits(needs, index, search, lambda n: n.rewrite)
         )
-    report |= {"chosen": best, "methods": scored}
+    turns = best.split(", ")[1]
+    report |= {
+        "chosen": best,
+        "fused_minus_recall_at_5": {
+            name: difference(found[best], found[f"{name}, {turns}"])
+            for name in ("BM25", "embeddings")
+        },
+        "methods": scored,
+    }
     (RESULTS / "retrieval-test.json").write_text(json.dumps(report, indent=2) + "\n")
 
 

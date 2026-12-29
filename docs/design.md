@@ -6,8 +6,8 @@ Keys live in a NumPy array and every lookup scans all of them.
 
 | Entries (384 dimensions) | Exact scan, median | HNSW, median | HNSW build |
 |---:|---:|---:|---:|
-| 1,000 | 0.05 ms | 0.04 ms | 0.1 s |
-| 10,000 | 0.2 ms | 0.1 ms | 0.5 s |
+| 1,000 | 0.06 ms | 0.05 ms | 0.1 s |
+| 10,000 | 0.2 ms | 0.1 ms | 0.4 s |
 | 100,000 | 1.9 ms | 0.2 ms | 8.6 s |
 
 Random vectors, one query at a time, 4-core cloud CPU, `python -m evaluation.extras`.
@@ -37,6 +37,8 @@ true nearest entries and allows eviction without rebuilding an index.
   sources".
 - **Models and passages are mounted, not copied into the image.** They must be
   built with the same scikit-learn version as the image.
+- **Embeddings are kept in memory and never dropped.** That suits a demo. A
+  service that runs for weeks needs a limit or a store on disk.
 - **There is no login.** `session_id` is trusted, so this has to run behind
   something that authenticates.
 
@@ -58,8 +60,8 @@ rate that allows. A product where a wrong answer is cheap could choose 5%.
 
 ## What breaks at millions of entries
 
-1. **Memory.** One million 384-dimension vectors take 1.5 GB, and the cache keeps
-   two per entry. At 3,072 dimensions that becomes 25 GB.
+1. **Memory.** The cache keeps two vectors per entry. A million entries take
+   3 GB at 384 dimensions and 25 GB at 3,072.
 2. **Scan time.** It grows linearly, to roughly 20 ms at a million entries by
    extrapolation. An HNSW index inside pgvector or a similar store replaces it.
 3. **More near misses.** Each new entry is another chance to match wrongly. The

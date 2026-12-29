@@ -68,18 +68,14 @@ then frozen. Test data is not used to choose anything.
 95% intervals come from 2,000 bootstrap samples of conversations, because the
 two queries of one conversation are related.
 
-## When this is worth a line on a resume
-
-All four must hold:
+## Success criteria
 
 1. On QReCC test, the best context method beats both baselines in correct hit
    rate, and the interval of the paired difference excludes zero.
 2. At the frozen threshold, its false hit rate on QReCC test is at most 4%.
 3. The result also holds for a Gemini embedding model, not only a local one.
-4. The project shows a skill that the current resume projects do not.
 
-If the first or second fails, the finding is still reported in the README and
-the project stays off the resume.
+The finding is reported in the README whether or not they hold.
 
 ## Changes after the first run
 
@@ -125,9 +121,9 @@ Changes 1 to 8 were made after seeing development data only.
    verifier, which makes them look worse than they are.
 11. **The cache looks for a word-for-word repeat first.** Running the service
    showed that asking the same question twice missed. The verifier had only
-   learned to match a follow-up to its standalone form, so it scored a question
-   against itself near zero. The conversation is now compared as text before any
-   embedding. No test lookup has a word-for-word match, so no reported number
+   learned to match a follow-up to its standalone form, so it rejected a
+   question paired with itself. The conversation is now compared as text before
+   any embedding. No test lookup has a word-for-word match, so no reported number
    changes (`results/exact.json`).
 
 # Retrieval protocol

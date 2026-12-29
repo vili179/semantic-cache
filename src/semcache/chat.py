@@ -8,10 +8,8 @@ from typing import Protocol
 
 from semcache.cache import SemanticCache
 from semcache.keys import Query, Turn
-from semcache.rag import Answer
+from semcache.rag import NOT_FOUND, Answer
 from semcache.retrieval import Passage
-
-NOT_FOUND = "I could not find this in the sources."
 
 
 class Answerer(Protocol):

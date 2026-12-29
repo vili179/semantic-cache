@@ -40,10 +40,10 @@ class SemanticCache[T]:
 
     A conversation that repeats word for word is found by its text, without an
     embedding. The verifier cannot do this: it learned to match a follow-up to
-    a standalone question, never a question to itself, and scores it near zero.
+    a standalone question, never a question to itself, and rejects such pairs.
 
     For all others, search is an exact scan. It has no index to rebuild on eviction and misses
-    no neighbor; `evaluation/scale.py` measures where an approximate index
+    no neighbor; `evaluation/extras.py` measures where an approximate index
     starts to pay off.
 
     `scope` separates answers that must never be shared, such as those of two

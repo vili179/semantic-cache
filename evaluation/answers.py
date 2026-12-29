@@ -17,10 +17,9 @@ import numpy as np
 
 from evaluation.retrieval import load_needs, load_quac
 from evaluation.run import RESULTS, interval
-from semcache.chat import NOT_FOUND
 from semcache.embedders import MiniLM, StoredEmbedder
 from semcache.keys import normalize
-from semcache.rag import INSTRUCTIONS, build_prompt
+from semcache.rag import INSTRUCTIONS, NOT_FOUND, build_prompt
 from semcache.retrieval import PassageIndex, search_text
 
 QUESTIONS = 100

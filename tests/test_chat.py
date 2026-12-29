@@ -5,9 +5,9 @@ import pytest
 from conftest import WordHash
 
 from semcache.cache import SemanticCache
-from semcache.chat import NOT_FOUND, Assistant
+from semcache.chat import Assistant
 from semcache.keys import JoinedTurns, Turn
-from semcache.rag import Answer
+from semcache.rag import NOT_FOUND, Answer
 
 
 class Scripted:

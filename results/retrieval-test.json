@@ -1,7 +1,25 @@
 {
   "passages": 40344,
+  "sections": 7843,
+  "sections_with_an_answer": 1435,
   "questions": 1531,
   "chosen": "fused, 20 earlier questions",
+  "fused_minus_recall_at_5": {
+    "BM25": {
+      "mean": 0.0614,
+      "mean_95": [
+        0.0438,
+        0.079
+      ]
+    },
+    "embeddings": {
+      "mean": 0.0542,
+      "mean_95": [
+        0.0359,
+        0.0718
+      ]
+    }
+  },
   "methods": {
     "BM25, 0 earlier questions": {
       "recall_at_1": 0.0712,

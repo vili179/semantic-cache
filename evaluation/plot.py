@@ -38,11 +38,12 @@ def main() -> None:
     x, y = 100 * chosen["false_hits"], 100 * chosen["correct_hits"]
     axis.plot(x, y, "o", color=series[VERIFIED][1], markersize=9, markeredgecolor="white", zorder=5)
     axis.annotate(
-        f"Threshold in use: {y:.0f}% of repeats,\n{x:.0f}% false hits",
+        f"In use: {y:.0f}% of repeats,\n{x:.0f}% false hits",
         (x, y),
-        (120, -8),
+        (-4, 44),
         textcoords="offset points",
         color=INK,
+        arrowprops={"arrowstyle": "-", "color": MUTED, "shrinkB": 6, "relpos": (0.03, 0)},
     )
     axis.set(xlim=(0, 20), ylim=(0, 100), xticks=range(0, 21, 5))
     axis.set_xlabel("New questions that got a wrong cached answer (%)", color=MUTED)
@@ -52,11 +53,11 @@ def main() -> None:
     axis.tick_params(colors=MUTED, length=0)
     axis.spines[:].set_visible(False)
     figure.suptitle(
-        "Rare words beat embedding similarity; combining them beats both",
+        "At 2% wrong answers, words plus embeddings answer the most repeats",
         x=0.02,
         ha="left",
         color=INK,
-        fontsize=14,
+        fontsize=13.5,
         fontweight="bold",
     )
     size = tested["size"]["conversations"]
