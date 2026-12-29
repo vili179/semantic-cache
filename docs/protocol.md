@@ -114,3 +114,5 @@ All of these were made after seeing development data only.
    saw its conversation. This replaces the separate split for thresholds, so
    the small Gemini sample goes further. The final verifier is then fitted on
    all development conversations.
+8. **Method 5, machine rewrites, was not run.** Only CAsT ships them, so there
+   was no development data on which to choose its threshold.

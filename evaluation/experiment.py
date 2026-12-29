@@ -1,5 +1,7 @@
 """Run lookups through the same scoring that the cache uses."""
 
+from collections.abc import Sequence
+
 import numpy as np
 import numpy.typing as npt
 from sklearn.model_selection import GroupKFold
@@ -9,7 +11,7 @@ from evaluation.metrics import Outcomes, outcomes
 from semcache.cache import CANDIDATES
 from semcache.embedders import Embedder
 from semcache.keys import KeyStrategy, QuestionOnly
-from semcache.verifier import Features, Verifier, WordWeights, features
+from semcache.verifier import FEATURE_NAMES, Features, Verifier, WordWeights, features
 
 
 def by_similarity(task: Task, key: KeyStrategy, embedder: Embedder) -> Outcomes:
@@ -54,10 +56,16 @@ def fit_verifier(
 
 
 def out_of_fold(
-    task: Task, key: KeyStrategy, embedder: Embedder, weights: WordWeights, folds: int = 5
+    task: Task,
+    key: KeyStrategy,
+    embedder: Embedder,
+    weights: WordWeights,
+    names: Sequence[str] = FEATURE_NAMES,
+    folds: int = 5,
 ) -> Outcomes:
     """Score every lookup with a verifier that never saw its conversation."""
     rows, matches, nearest = candidate_rows(task, key, embedder, weights)
+    rows = rows[..., [FEATURE_NAMES.index(n) for n in names]]
     groups = np.array([q.conversation for q in task.lookups])
     scores = np.zeros(matches.shape)
     for train, held_out in GroupKFold(folds).split(rows, groups=groups):

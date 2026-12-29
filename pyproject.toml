@@ -33,5 +33,5 @@ mypy_path = "src"
 packages = ["semcache", "evaluation"]
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "onnxruntime.*", "tokenizers.*", "faiss.*"]
+module = ["sklearn.*", "onnxruntime.*", "tokenizers.*", "faiss.*", "threadpoolctl.*", "matplotlib.*"]
 ignore_missing_imports = true

@@ -104,3 +104,10 @@ def bootstrap(
         [summed[:, 0] / summed[:, 3], summed[:, 1] / summed[:, 4], summed[:, 2] / summed[:, 3]],
         axis=1,
     )
+
+
+def curve(result: Outcomes, points: int = 60) -> list[list[float]]:
+    """(false hit rate, correct hit rate) pairs as the threshold falls."""
+    steps = np.quantile(result.similarity, np.linspace(1, 0, points))
+    scored = [rates(result, float(t)) for t in steps]
+    return [[round(r.false_hits, 4), round(r.correct_hits, 4)] for r in scored]

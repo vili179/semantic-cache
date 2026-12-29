@@ -25,16 +25,26 @@ from evaluation.data import (
     without_pages,
 )
 from evaluation.experiment import by_similarity, by_verifier, fit_verifier, out_of_fold
-from evaluation.metrics import Outcomes, bootstrap, choose_threshold, rates
+from evaluation.metrics import Outcomes, bootstrap, choose_threshold, curve, rates
 from semcache.embedders import Embedder, Gemini, MiniLM, StoredEmbedder, Truncated
 from semcache.keys import JoinedTurns, KeyStrategy, QuestionOnly, WeightedAverage
-from semcache.verifier import Verifier, WordWeights
+from semcache.verifier import (
+    FEATURE_NAMES,
+    SIMILARITY_FEATURES,
+    WORD_FEATURES,
+    Verifier,
+    WordWeights,
+)
 
 BUDGET = 0.02
 DEVELOPMENT_SEED, TEST_SEED = 11, 12
 RESULTS = Path("results")
 VERIFIED_KEY = WeightedAverage(20, 0.35)
 VERIFIED = "verified"
+ABLATIONS = {
+    "verified, similarities only": SIMILARITY_FEATURES,
+    "verified, words only": WORD_FEATURES,
+}
 CONTEXT_KEYS: tuple[KeyStrategy, ...] = (
     JoinedTurns(1),
     JoinedTurns(3),
@@ -91,8 +101,9 @@ def develop(
     for key in (QuestionOnly(), *keys):
         result = by_similarity(task, key, embedder)
         scored[key.name] = describe(result, choose_threshold(result, BUDGET))
-    result = out_of_fold(task, VERIFIED_KEY, embedder, weights)
-    scored[VERIFIED] = describe(result, choose_threshold(result, BUDGET))
+    for name, used in ((VERIFIED, FEATURE_NAMES), *ABLATIONS.items()):
+        result = out_of_fold(task, VERIFIED_KEY, embedder, weights, used)
+        scored[name] = describe(result, choose_threshold(result, BUDGET))
     best = max((k.name for k in keys), key=lambda n: scored[n]["correct_hits"])
     return {"embedder": embedder.name, "best_context_key": best, "methods": scored}
 
@@ -111,6 +122,7 @@ def held_out(
     return {
         "size": size(task),
         "methods": {n: describe(r, thresholds[n]) for n, r in results.items()},
+        "curves": {n: curve(r) for n, r in results.items()},
         "verified_minus": {
             n: interval(draws[VERIFIED] - d) for n, d in draws.items() if n != VERIFIED
         },

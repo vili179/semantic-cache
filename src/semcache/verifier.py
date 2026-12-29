@@ -32,6 +32,9 @@ FEATURE_NAMES = (
     "conflicting numbers",
 )
 
+SIMILARITY_FEATURES = FEATURE_NAMES[:3]
+WORD_FEATURES = FEATURE_NAMES[3:]
+
 _QUESTION_WORDS = ("who", "whom", "whose", "what", "when", "where", "which", "why", "how")
 _NUMBER = re.compile(r"\d+")
 
