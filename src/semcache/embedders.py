@@ -2,6 +2,7 @@
 
 import os
 import sqlite3
+import threading
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -142,12 +143,16 @@ class StoredEmbedder:
 
     Each batch is committed on its own. A run that hits a daily quota can stop
     and continue the next day.
+
+    Threads share one SQLite connection, so every statement takes the lock.
+    Embedding runs outside it.
     """
 
     def __init__(self, inner: Embedder, path: Path | str = ":memory:", batch_size: int = 50):
         self.name = inner.name
         self._inner = inner
         self._batch_size = batch_size
+        self._lock = threading.Lock()
         self._db = sqlite3.connect(path, check_same_thread=False)
         self._db.execute(
             "CREATE TABLE IF NOT EXISTS embedding"
@@ -158,9 +163,10 @@ class StoredEmbedder:
         return [t for t in dict.fromkeys(texts) if self._read(t) is None]
 
     def _read(self, text: str) -> bytes | None:
-        row = self._db.execute(
-            "SELECT vector FROM embedding WHERE model = ? AND text = ?", (self.name, text)
-        ).fetchone()
+        with self._lock:
+            row = self._db.execute(
+                "SELECT vector FROM embedding WHERE model = ? AND text = ?", (self.name, text)
+            ).fetchone()
         return None if row is None else row[0]
 
     def embed(self, texts: Sequence[str]) -> Vectors:
@@ -168,7 +174,7 @@ class StoredEmbedder:
         for start in range(0, len(missing), self._batch_size):
             batch = missing[start : start + self._batch_size]
             vectors = self._inner.embed(batch)
-            with self._db:
+            with self._lock, self._db:
                 self._db.executemany(
                     "INSERT OR REPLACE INTO embedding VALUES (?, ?, ?)",
                     [(self.name, t, v.tobytes()) for t, v in zip(batch, vectors, strict=True)],

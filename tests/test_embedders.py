@@ -1,4 +1,5 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
@@ -54,3 +55,16 @@ def test_stored_vectors_survive_a_restart(tmp_path: Path, embedder: WordHash) ->
     second = StoredEmbedder(embedder, path).embed(["alpha", "bravo", "alpha"])
     np.testing.assert_array_equal(first, second)
     assert embedder.texts == ["alpha", "bravo"]
+
+
+def test_threads_can_share_one_store(embedder: WordHash) -> None:
+    """Two users at once used to crash the service."""
+    store = StoredEmbedder(embedder)
+
+    def ask(user: int) -> None:
+        for turn in range(100):
+            store.embed([f"user {user} turn {turn}", f"shared {turn}"])
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(ask, range(8)))
+    assert not store.missing(["user 7 turn 99", "shared 0"])
