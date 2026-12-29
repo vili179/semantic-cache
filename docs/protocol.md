@@ -123,3 +123,26 @@ Changes 1 to 8 were made after seeing development data only.
 10. **A comparison at equal false hits was added** at the same time. The frozen
    thresholds leave the similarity baselines at a lower false hit rate than the
    verifier, which makes them look worse than they are.
+
+# Retrieval protocol
+
+Written on December 28, 2026, before any retrieval score was computed.
+
+**Question.** On a cache miss, which retriever finds a passage that contains
+the answer to a follow-up question?
+
+- **Corpus.** Every distinct Wikipedia section in QuAC (about 7,800), split into
+  passages of about 100 words with one sentence of overlap.
+- **Queries.** QReCC turns that link to exactly one QuAC dialogue by their first
+  three questions, and that QuAC marks as answerable. Turns from QReCC train
+  are for choosing, turns from QReCC test for reporting. One turn is drawn per
+  conversation, and it is never the first.
+- **Hit.** A returned passage comes from the right section and overlaps the
+  answer span that the annotator marked.
+- **Retrievers.** BM25, MiniLM embeddings, and both fused by reciprocal rank.
+- **Query text.** The question alone, or joined with the last 1, 3 or 20
+  questions. The human rewrite is reported as a reference, since a live system
+  does not have it.
+- **Metrics.** Recall at 5 decides on development data. Recall at 1 and 5 and
+  the mean reciprocal rank at 10 are reported on test, with 95% bootstrap
+  intervals.
