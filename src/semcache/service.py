@@ -15,7 +15,7 @@ from semcache.cache import SemanticCache
 from semcache.chat import Assistant
 from semcache.embedders import MiniLM, StoredEmbedder
 from semcache.keys import WeightedAverage
-from semcache.rag import GeminiWriter, Rag
+from semcache.rag import Answer, GeminiWriter, Rag
 from semcache.retrieval import Passage, PassageIndex
 
 

@@ -123,6 +123,12 @@ Changes 1 to 8 were made after seeing development data only.
 10. **A comparison at equal false hits was added** at the same time. The frozen
    thresholds leave the similarity baselines at a lower false hit rate than the
    verifier, which makes them look worse than they are.
+11. **The cache looks for a word-for-word repeat first.** Running the service
+   showed that asking the same question twice missed. The verifier had only
+   learned to match a follow-up to its standalone form, so it scored a question
+   against itself near zero. The conversation is now compared as text before any
+   embedding. No test lookup has a word-for-word match, so no reported number
+   changes (`results/exact.json`).
 
 # Retrieval protocol
 
@@ -146,3 +152,22 @@ the answer to a follow-up question?
 - **Metrics.** Recall at 5 decides on development data. Recall at 1 and 5 and
   the mean reciprocal rank at 10 are reported on test, with 95% bootstrap
   intervals.
+
+# Answer protocol
+
+Written on December 28, 2026, before any answer was generated.
+
+**Question.** Do retrieved passages make the answers to follow-ups better?
+
+- **Sample.** The first 50 of the held-out retrieval questions. Nothing is
+  tuned on them.
+- **Two answers each,** from `gemini-3.5-flash-lite` at temperature 0: one with
+  the five retrieved passages, one from the conversation alone.
+- **Score.** The share of the reference answer's words that the answer
+  contains, leaving out the 100 most common words. The paired difference gets a
+  95% bootstrap interval over questions.
+- **Also reported.** How often the model says that the sources lack the answer,
+  split by whether the right passage was among the five, and failed calls.
+
+The reference is a span of the article that the passages come from, so this
+score favors answers that stay close to the source.

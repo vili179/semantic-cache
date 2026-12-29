@@ -1,0 +1,9 @@
+{
+  "repeats": 1026,
+  "verifier_only_right": 0,
+  "verifier_only_wrong": 7,
+  "with_exact_step_right": 1026,
+  "with_exact_step_wrong": 0,
+  "test_lookups": 4000,
+  "test_lookups_answered_by_exact_step": 0
+}

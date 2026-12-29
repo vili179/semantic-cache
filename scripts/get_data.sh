@@ -2,7 +2,7 @@
 # Download the public datasets and the local embedding model into data/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p data/cast data/minilm
+mkdir -p data/cast data/minilm data/quac
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -20,4 +20,7 @@ cp "$work/mqp/mqp.csv" data/
 
 curl -fsSL https://chroma-onnx-models.s3.amazonaws.com/all-MiniLM-L6-v2/onnx.tar.gz |
   tar -xz -C data/minilm --strip-components 1
+for split in train val; do
+  curl -fsSL "https://s3.amazonaws.com/my89public/quac/${split}_v0.2.json" -o "data/quac/${split}_v0.2.json"
+done
 echo "data/ is ready"

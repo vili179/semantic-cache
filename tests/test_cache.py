@@ -4,6 +4,7 @@ from conftest import WordHash
 
 from semcache.cache import SemanticCache
 from semcache.keys import JoinedTurns, Query, QuestionOnly, Turn, WeightedAverage
+from semcache.verifier import Features, WordWeights
 
 CORN = (Turn("What is the impact of climate change on corn yields?", "Lower yields."),)
 RATES = (Turn("How do interest rates affect gold prices?", "They often move apart."),)
@@ -91,6 +92,43 @@ def test_a_new_turn_costs_one_new_embedding(embedder: WordHash) -> None:
 def test_rejects_a_useless_capacity(embedder: WordHash) -> None:
     with pytest.raises(ValueError, match="capacity"):
         make(embedder, capacity=0)
+
+
+class RejectsEverything:
+    weights = WordWeights()
+
+    def score(self, rows: Features) -> Features:
+        return np.zeros(len(rows))
+
+
+def test_an_exact_repeat_skips_the_verifier_and_the_embedding(embedder: WordHash) -> None:
+    cache = make(embedder, verifier=RejectsEverything())
+    cache.put(Query("What about wheat?", CORN), "Wheat yields fall too.")
+    embedder.texts.clear()
+    hit = cache.get(Query("what about  wheat", CORN))
+    assert hit is not None and hit.answer == "Wheat yields fall too."
+    assert not embedder.texts
+    assert cache.get(Query("What about wheat?", RATES)) is None
+    assert cache.get(Query("What about wheat?")) is None
+
+
+def test_a_different_earlier_answer_is_not_an_exact_repeat(embedder: WordHash) -> None:
+    cache = make(embedder, verifier=RejectsEverything())
+    cache.put(Query("Why is that?", (Turn("Is corn at risk?", "Yes."),)), "Heat.")
+    assert cache.get(Query("Why is that?", (Turn("Is corn at risk?", "No."),))) is None
+
+
+def test_storing_a_question_twice_keeps_the_last_answer(embedder: WordHash) -> None:
+    cache = make(embedder, capacity=2)
+    cache.put(Query("Who wrote Dune?"), "old")
+    cache.put(Query("Who wrote Dune?"), "new")
+    assert len(cache) == 1
+    hit = cache.get(Query("Who wrote Dune?"))
+    assert hit is not None and hit.answer == "new"
+    # Eviction must forget the text as well as the vector.
+    cache.put(Query("Who directed Alien?"), "Ridley Scott")
+    cache.put(Query("Where is Oslo?"), "Norway")
+    assert cache.get(Query("Who wrote Dune?")) is None
 
 
 def test_truncated_vectors_keep_unit_length() -> None:
