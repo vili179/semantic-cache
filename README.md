@@ -1,4 +1,4 @@
-# Semantic cache for multi-turn chat
+# Semantic cache for multi-turn RAG
 
 A chatbot that gets "What about wheat?" cannot look that question up in a
 cache, because its meaning sits in the turns before it. This project measures
@@ -12,10 +12,17 @@ threshold, the usual design, answered 7%.**
 
 ![Correct hits against false hits. At 2% false hits, retrieve then verify reaches 67% of repeats, rare words alone 47%, embedding similarity 7%. Above 10% false hits, rare words alone does as well as the verifier.](docs/tradeoff.png)
 
+On a miss, the question is answered from retrieved passages. For follow-ups,
+the right passage is among the top five of 40,344 in 84% of cases. BM25 or
+embeddings alone reach 78% and 79% with the same chat history, and 18% is the
+best without it. Cache and retrieval run together as
+an HTTP service in Docker.
+
 The repeats are follow-ups paired with standalone versions that people wrote.
 Those versions reuse the rare words of the conversation, which helps every
 method that compares words. The cache does **not** recognize free rewordings:
-it accepted none of 1,524 same-meaning pairs written by doctors.
+it accepted none of 1,524 same-meaning pairs written by doctors. It learned to
+match a follow-up to its standalone form, and only that.
 
 ```
 ana: What is the impact of climate change on corn yields in the US?     model
@@ -31,13 +38,18 @@ answer about wheat. Dee rewords Ana's first question and is missed.
 
 ## How it works
 
-1. **Key.** The current question's embedding is averaged with those of earlier
+1. **Exact step.** A conversation that repeats word for word is found by its text.
+2. **Key.** The current question's embedding is averaged with those of earlier
    questions in the session. They were embedded when they were asked, so a
    lookup needs one new embedding.
-2. **Retrieve.** An exact cosine scan returns the 10 nearest entries.
-3. **Verify.** A small gradient boosting model reads nine features per entry
+3. **Retrieve.** An exact cosine scan returns the 10 nearest entries.
+4. **Verify.** A small gradient boosting model reads nine features per entry
    and returns the chance that it answers the same question. Below the
-   threshold, the question goes to the LLM.
+   threshold, it is a miss.
+5. **Answer a miss.** BM25 and embeddings each rank the passages for the
+   question joined with the earlier ones. Reciprocal rank fusion merges the two
+   lists, and the LLM answers from the top five with citations. An answer of
+   "not in the sources" is not cached.
 
 The strongest features ask which rare words of one question the other
 conversation never mentions. Without them, the verified hit rate on development
@@ -71,6 +83,27 @@ their standalone form are tested.
 
 A review of the 40 false hits found a handful that look like the same question
 with a missing label. Most are real errors, often vague turns such as "anything else?".
+
+### Finding passages for a follow-up
+
+1,531 questions from held-out QReCC conversations, each with an answer span
+marked by a person in QuAC. The corpus is every
+Wikipedia section in QuAC: 7,843 sections, cut into 40,344 passages of about 100
+words. 1,435 of the sections hold a test answer. Searching all of Wikipedia
+would be harder. The retriever was chosen on 1,000 other questions.
+
+| Search text | BM25 | Embeddings | Both, fused |
+|---|---:|---:|---:|
+| Current question only | 14.8% | 13.3% | 17.5% |
+| With the last question | 34.4% | 34.3% | 39.2% |
+| With the last 3 questions | 59.3% | 59.8% | 65.5% |
+| **With up to 20 questions** | 78.1% | 78.8% | **84.2% (82.3 to 85.9)** |
+| Standalone rewrite by a person | 73.6% | 73.1% | 79.2% |
+
+Share of questions with a right passage in the top five. Fusion adds 5.4
+points (3.6 to 7.2) over embeddings alone. The right passage is first in 36% of
+cases. Each QuAC conversation stays on one section of one
+article, so earlier questions help more here than in a chat that changes topic.
 
 ### What it saves depends on the traffic
 
@@ -106,15 +139,21 @@ The price of the verifier is labeled training pairs. It only knows the kinds of
 repeats it was trained on, which is why rewordings fail. Where more than about
 10% wrong answers are acceptable, the word score does as well without training.
 
-## A mistake that changed the evaluation
+## Two mistakes that changed the project
 
-In the first version, the cache also held turns that came *after* the new
+**The evaluation leaked.** In the first version, the cache also held turns that
+came *after* the new
 question. Their history quoted it, so the "new" question was already in the
 cache. Reading the highest-scoring false hits exposed it: one entry contained
 the query word for word. Conversations are now cached only up to the new
 question, and a test checks that it never appears in the cache. The full list
-of changes, all made before the test data was scored, is in
-[docs/protocol.md](docs/protocol.md).
+of changes is in [docs/protocol.md](docs/protocol.md).
+
+**The cache missed the easiest repeats.** Every offline number looked fine, yet
+asking the running service the same question twice missed. The verifier had
+never seen a question paired with itself and accepted 0 of 1,026. The exact step
+now answers all of them. No test question has a word-for-word match, so the
+results above are the same with and without it.
 
 ## Run it
 
@@ -122,11 +161,24 @@ Python 3.12 or later.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e '.[local,dev]'
-./scripts/get_data.sh                  # public data and the local model, about 180 MB
+pip install -e '.[local,serve,dev]'
+./scripts/get_data.sh                  # public data and the local model, about 250 MB
 python -m evaluation.demo              # the conversation above, no key needed
 pytest
 ```
+
+Run the service. It needs a free Gemini key in `.env` (see `.env.example`):
+
+```bash
+python -m evaluation.build_service     # trains the verifier, indexes the passages
+docker build -t semantic-cache .
+docker run --env-file .env -p 8000:8000 -v "$PWD/artifacts:/app/artifacts:ro" semantic-cache
+curl localhost:8000/chat -H 'content-type: application/json' \
+  -d '{"session_id": "ana", "message": "Who was Nikola Tesla?"}'
+```
+
+The reply holds the answer, its source passages and whether it came from the
+cache. `/stats` counts hits and misses.
 
 Reproduce every number:
 
@@ -134,18 +186,18 @@ Reproduce every number:
 python -m evaluation.run develop       # results/minilm-frozen.json
 python -m evaluation.run test          # results/minilm-test.json
 python -m evaluation.extras            # results/extras.json: rewordings, traffic, speed
+python -m evaluation.exact             # results/exact.json
+python -m evaluation.retrieval develop # results/retrieval-frozen.json
+python -m evaluation.retrieval test    # results/retrieval-test.json
 python -m evaluation.plot              # docs/tradeoff.png
 ```
-
-For Gemini, copy `.env.example` to `.env`, add a free key and run
-`set -a; source .env; set +a`. Then `python -m evaluation.demo --live` answers
-with a real model.
 
 ## More
 
 - [docs/design.md](docs/design.md): vector store, eviction, scaling to millions
   of entries, and a proposal for caching agent steps.
 - Data: [QReCC](https://github.com/apple/ml-qrecc),
+  [QuAC](https://quac.ai),
   [TREC CAsT](https://github.com/daltonj/treccastweb) and
   [Medical Question Pairs](https://github.com/curai/medical-question-pair-dataset).
   None of it is stored in this repository.

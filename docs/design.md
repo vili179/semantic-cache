@@ -14,6 +14,32 @@ Random vectors, one query at a time, 4-core cloud CPU, `python -m evaluation.ext
 Below about 100,000 entries the scan costs less than the verifier, finds the
 true nearest entries and allows eviction without rebuilding an index.
 
+## Retrieval
+
+- **Passages** are about 100 words, cut at sentence ends, with one sentence
+  repeated so that an answer on a boundary stays whole.
+- **BM25 and embeddings miss different things.** Alone they find 78% and 79% in
+  the top five, fused 84%. Fusion uses ranks because their scores have
+  different units.
+- **Search text is the joined questions, not a rewrite.** It beat the human
+  rewrite on this data and costs no LLM call. In a chat that changes topic, old
+  questions would mislead the search.
+
+## Service
+
+- **Endpoints are plain functions.** FastAPI runs them in worker threads, so a
+  slow LLM call does not hold up other users. Turns of one session wait for each
+  other; sessions do not.
+- **The cache lock is not held while embedding or generating.** Two users who ask
+  the same new question at the same moment both pay for it, and the later answer
+  is kept.
+- **Failures are not cached,** and neither are cut-off answers or "not in the
+  sources".
+- **Models and passages are mounted, not copied into the image.** They must be
+  built with the same scikit-learn version as the image.
+- **There is no login.** `session_id` is trusted, so this has to run behind
+  something that authenticates.
+
 ## Threshold
 
 A false hit returns a wrong answer, while a miss only costs a normal LLM call.

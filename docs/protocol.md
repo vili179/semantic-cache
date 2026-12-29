@@ -159,13 +159,16 @@ Written on December 28, 2026, before any answer was generated.
 
 **Question.** Do retrieved passages make the answers to follow-ups better?
 
-- **Sample.** The first 50 of the held-out retrieval questions. Nothing is
+- **Sample.** The first 100 of the held-out retrieval questions. Nothing is
   tuned on them.
 - **Two answers each,** from `gemini-3.5-flash-lite` at temperature 0: one with
   the five retrieved passages, one from the conversation alone.
 - **Score.** The share of the reference answer's words that the answer
   contains, leaving out the 100 most common words. The paired difference gets a
   95% bootstrap interval over questions.
+- **Support.** Claude reads every answer given with passages and marks whether
+  the passages support it and whether it agrees with the reference. The share
+  and its interval are reported as an AI judgment, not a human one.
 - **Also reported.** How often the model says that the sources lack the answer,
   split by whether the right passage was among the five, and failed calls.
 

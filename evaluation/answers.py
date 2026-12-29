@@ -23,7 +23,7 @@ from semcache.keys import normalize
 from semcache.rag import INSTRUCTIONS, build_prompt
 from semcache.retrieval import PassageIndex, search_text
 
-QUESTIONS = 50
+QUESTIONS = 100
 WITHOUT = "Answer the last question. Keep the answer under 80 words."
 
 
