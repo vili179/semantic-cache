@@ -122,7 +122,9 @@ def main() -> None:
     )
     threshold = frozen["methods"][VERIFIED]["threshold"]
 
-    cache = SemanticCache(embedder, VERIFIED_KEY, threshold, verifier, capacity=20_000)
+    cache: SemanticCache[str] = SemanticCache(
+        embedder, VERIFIED_KEY, threshold, verifier, capacity=20_000
+    )
     for entry in development.entries[:10_000]:
         cache.put(entry.query, "answer")
     lookups = []

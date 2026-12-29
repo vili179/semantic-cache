@@ -1,0 +1,211 @@
+{
+  "passages": 40344,
+  "questions": 1000,
+  "best": "fused, 20 earlier questions",
+  "methods": {
+    "BM25, 0 earlier questions": {
+      "recall_at_1": 0.068,
+      "recall_at_1_95": [
+        0.053,
+        0.084
+      ],
+      "recall_at_5": 0.165,
+      "recall_at_5_95": [
+        0.142,
+        0.188
+      ],
+      "mrr_at_10": 0.108,
+      "mrr_at_10_95": [
+        0.0915,
+        0.1245
+      ]
+    },
+    "BM25, 1 earlier questions": {
+      "recall_at_1": 0.153,
+      "recall_at_1_95": [
+        0.13,
+        0.174
+      ],
+      "recall_at_5": 0.338,
+      "recall_at_5_95": [
+        0.31,
+        0.367
+      ],
+      "mrr_at_10": 0.2313,
+      "mrr_at_10_95": [
+        0.2089,
+        0.2533
+      ]
+    },
+    "BM25, 3 earlier questions": {
+      "recall_at_1": 0.276,
+      "recall_at_1_95": [
+        0.247,
+        0.303
+      ],
+      "recall_at_5": 0.589,
+      "recall_at_5_95": [
+        0.558,
+        0.619
+      ],
+      "mrr_at_10": 0.4043,
+      "mrr_at_10_95": [
+        0.3786,
+        0.4293
+      ]
+    },
+    "BM25, 20 earlier questions": {
+      "recall_at_1": 0.339,
+      "recall_at_1_95": [
+        0.309,
+        0.368
+      ],
+      "recall_at_5": 0.785,
+      "recall_at_5_95": [
+        0.758,
+        0.809
+      ],
+      "mrr_at_10": 0.5169,
+      "mrr_at_10_95": [
+        0.4931,
+        0.5394
+      ]
+    },
+    "embeddings, 0 earlier questions": {
+      "recall_at_1": 0.057,
+      "recall_at_1_95": [
+        0.044,
+        0.073
+      ],
+      "recall_at_5": 0.135,
+      "recall_at_5_95": [
+        0.115,
+        0.156
+      ],
+      "mrr_at_10": 0.0913,
+      "mrr_at_10_95": [
+        0.0763,
+        0.1073
+      ]
+    },
+    "embeddings, 1 earlier questions": {
+      "recall_at_1": 0.125,
+      "recall_at_1_95": [
+        0.104,
+        0.146
+      ],
+      "recall_at_5": 0.309,
+      "recall_at_5_95": [
+        0.278,
+        0.337
+      ],
+      "mrr_at_10": 0.2016,
+      "mrr_at_10_95": [
+        0.18,
+        0.2222
+      ]
+    },
+    "embeddings, 3 earlier questions": {
+      "recall_at_1": 0.238,
+      "recall_at_1_95": [
+        0.212,
+        0.264
+      ],
+      "recall_at_5": 0.588,
+      "recall_at_5_95": [
+        0.559,
+        0.618
+      ],
+      "mrr_at_10": 0.383,
+      "mrr_at_10_95": [
+        0.3583,
+        0.4076
+      ]
+    },
+    "embeddings, 20 earlier questions": {
+      "recall_at_1": 0.31,
+      "recall_at_1_95": [
+        0.281,
+        0.338
+      ],
+      "recall_at_5": 0.79,
+      "recall_at_5_95": [
+        0.764,
+        0.814
+      ],
+      "mrr_at_10": 0.5078,
+      "mrr_at_10_95": [
+        0.4853,
+        0.5295
+      ]
+    },
+    "fused, 0 earlier questions": {
+      "recall_at_1": 0.071,
+      "recall_at_1_95": [
+        0.056,
+        0.087
+      ],
+      "recall_at_5": 0.183,
+      "recall_at_5_95": [
+        0.16,
+        0.207
+      ],
+      "mrr_at_10": 0.1156,
+      "mrr_at_10_95": [
+        0.0989,
+        0.1319
+      ]
+    },
+    "fused, 1 earlier questions": {
+      "recall_at_1": 0.164,
+      "recall_at_1_95": [
+        0.141,
+        0.186
+      ],
+      "recall_at_5": 0.382,
+      "recall_at_5_95": [
+        0.353,
+        0.41
+      ],
+      "mrr_at_10": 0.2562,
+      "mrr_at_10_95": [
+        0.2335,
+        0.2782
+      ]
+    },
+    "fused, 3 earlier questions": {
+      "recall_at_1": 0.29,
+      "recall_at_1_95": [
+        0.261,
+        0.318
+      ],
+      "recall_at_5": 0.666,
+      "recall_at_5_95": [
+        0.637,
+        0.694
+      ],
+      "mrr_at_10": 0.4427,
+      "mrr_at_10_95": [
+        0.4176,
+        0.4668
+      ]
+    },
+    "fused, 20 earlier questions": {
+      "recall_at_1": 0.351,
+      "recall_at_1_95": [
+        0.32,
+        0.382
+      ],
+      "recall_at_5": 0.847,
+      "recall_at_5_95": [
+        0.824,
+        0.868
+      ],
+      "mrr_at_10": 0.5525,
+      "mrr_at_10_95": [
+        0.5295,
+        0.5747
+      ]
+    }
+  }
+}

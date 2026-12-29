@@ -1,77 +1,91 @@
-"""Put the cache in front of a language model, one history per session."""
+"""Put the cache in front of an answering system, one history per session."""
 
-import os
-from collections import defaultdict
+import threading
+from collections import OrderedDict
 from collections.abc import Sequence
-from dataclasses import dataclass
-from typing import Any, Protocol
-
-import httpx
+from dataclasses import dataclass, field
+from typing import Protocol
 
 from semcache.cache import SemanticCache
 from semcache.keys import Query, Turn
+from semcache.rag import Answer
+from semcache.retrieval import Passage
+
+NOT_FOUND = "I could not find this in the sources."
 
 
-class Model(Protocol):
-    def answer(self, history: Sequence[Turn], question: str) -> str: ...
+class Answerer(Protocol):
+    def answer(self, history: Sequence[Turn], question: str) -> Answer: ...
 
 
 @dataclass(frozen=True)
 class Reply:
     text: str
     from_cache: bool
+    sources: tuple[Passage, ...] = ()
+
+
+@dataclass
+class _Session:
+    turns: list[Turn] = field(default_factory=list)
+    lock: threading.Lock = field(default_factory=threading.Lock)
 
 
 class Assistant:
-    def __init__(self, model: Model, cache: SemanticCache, scope: str = "") -> None:
-        self._model = model
-        self._cache = cache
-        self._scope = scope
-        self._sessions: defaultdict[str, list[Turn]] = defaultdict(list)
+    """Safe to call from several threads.
 
-    def ask(self, session_id: str, question: str) -> Reply:
-        history = self._sessions[session_id]
-        query = Query(question, tuple(history))
-        hit = self._cache.get(query, self._scope)
-        if hit is not None:
-            reply = Reply(hit.answer, from_cache=True)
-        else:
-            reply = Reply(self._model.answer(history, question), from_cache=False)
-            self._cache.put(query, reply.text, self._scope)
-        # Cached answers join the history too, or the next follow-up would refer
-        # to something that the model never saw.
-        history.append(Turn(question, reply.text))
-        return reply
-
-
-class GeminiChat:
-    _URL = "https://generativelanguage.googleapis.com/v1beta/models"
+    Turns of one session run one after another, because each needs the history
+    of the last. Different sessions only share the short cache operations, so a
+    slow model call never blocks another user.
+    """
 
     def __init__(
         self,
-        model: str = "gemini-3.5-flash-lite",
-        api_key: str | None = None,
-        client: httpx.Client | None = None,
+        answerer: Answerer,
+        cache: SemanticCache[Answer],
+        scope: str = "",
+        max_sessions: int = 10_000,
+        max_turns: int = 20,
     ) -> None:
-        self._model = model
-        self._key = api_key or os.environ["GEMINI_API_KEY"]
-        self._client = client or httpx.Client(timeout=60)
+        self._answerer = answerer
+        self._cache = cache
+        self._scope = scope
+        self._max_sessions = max_sessions
+        self._max_turns = max_turns
+        self._sessions: OrderedDict[str, _Session] = OrderedDict()
+        self._lock = threading.Lock()
+        self.hits = 0
+        self.misses = 0
 
-    def answer(self, history: Sequence[Turn], question: str) -> str:
-        contents: list[dict[str, Any]] = []
-        for turn in history:
-            contents.append({"role": "user", "parts": [{"text": turn.question}]})
-            contents.append({"role": "model", "parts": [{"text": turn.answer}]})
-        contents.append({"role": "user", "parts": [{"text": question}]})
-        response = self._client.post(
-            f"{self._URL}/{self._model}:generateContent",
-            headers={"x-goog-api-key": self._key},
-            json={"contents": contents},
-        )
-        response.raise_for_status()
-        parts = response.json()["candidates"][0].get("content", {}).get("parts", [])
-        text = "".join(part.get("text", "") for part in parts)
-        if not text:
-            # An empty answer would be cached and returned to everyone who asks.
-            raise ValueError("the model returned no text")
-        return text
+    @property
+    def entries(self) -> int:
+        return len(self._cache)
+
+    def _session(self, session_id: str) -> _Session:
+        with self._lock:
+            session = self._sessions.setdefault(session_id, _Session())
+            self._sessions.move_to_end(session_id)
+            if len(self._sessions) > self._max_sessions:
+                self._sessions.popitem(last=False)
+            return session
+
+    def ask(self, session_id: str, question: str) -> Reply:
+        session = self._session(session_id)
+        with session.lock:
+            query = Query(question, tuple(session.turns))
+            hit = self._cache.get(query, self._scope)
+            if hit is not None:
+                answer = hit.answer
+            else:
+                answer = self._answerer.answer(query.history, question)
+                # The next user may ask after the missing source was added.
+                if answer.text != NOT_FOUND:
+                    self._cache.put(query, answer, self._scope)
+            # Cached answers join the history too, or the next follow-up would
+            # refer to something that the model never saw.
+            session.turns.append(Turn(question, answer.text))
+            del session.turns[: -self._max_turns]
+            with self._lock:
+                self.hits += hit is not None
+                self.misses += hit is None
+            return Reply(answer.text, hit is not None, answer.sources)

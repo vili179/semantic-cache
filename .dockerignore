@@ -1,0 +1,5 @@
+data
+artifacts
+.git
+.env
+.venv
