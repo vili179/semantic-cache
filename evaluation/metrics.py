@@ -76,6 +76,15 @@ def choose_threshold(result: Outcomes, budget: float) -> float:
     return best
 
 
+def threshold_for_false_hits(result: Outcomes, limit: float) -> float:
+    """Lowest threshold whose false hit rate stays within the limit."""
+    scores = np.sort(result.similarity[~result.repeat])[::-1]
+    allowed = int(np.floor(limit * len(scores) + 1e-9))
+    if allowed >= len(scores):
+        return float(result.similarity.min())
+    return float(np.nextafter(scores[allowed], np.inf))
+
+
 def bootstrap(
     result: Outcomes, threshold: float, samples: int = 2000, seed: int = 0
 ) -> npt.NDArray[np.float64]:

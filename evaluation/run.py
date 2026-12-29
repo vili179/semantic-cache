@@ -25,7 +25,15 @@ from evaluation.data import (
     without_pages,
 )
 from evaluation.experiment import by_similarity, by_verifier, fit_verifier, out_of_fold
-from evaluation.metrics import Outcomes, bootstrap, choose_threshold, curve, rates
+from evaluation.metrics import (
+    Outcomes,
+    bootstrap,
+    choose_threshold,
+    curve,
+    rates,
+    threshold_for_false_hits,
+)
+from evaluation.words import WORD_BASELINES, by_words
 from semcache.embedders import Embedder, Gemini, MiniLM, StoredEmbedder, Truncated
 from semcache.keys import JoinedTurns, KeyStrategy, QuestionOnly, WeightedAverage
 from semcache.verifier import (
@@ -101,6 +109,9 @@ def develop(
     for key in (QuestionOnly(), *keys):
         result = by_similarity(task, key, embedder)
         scored[key.name] = describe(result, choose_threshold(result, BUDGET))
+    for name, score in WORD_BASELINES.items():
+        result = by_words(task, score, weights)
+        scored[name] = describe(result, choose_threshold(result, BUDGET))
     for name, used in ((VERIFIED, FEATURE_NAMES), *ABLATIONS.items()):
         result = out_of_fold(task, VERIFIED_KEY, embedder, weights, used)
         scored[name] = describe(result, choose_threshold(result, BUDGET))
@@ -111,16 +122,32 @@ def develop(
 def held_out(
     task: Task, embedder: Embedder, verifier: Verifier, frozen: dict[str, Any]
 ) -> dict[str, Any]:
-    """Score the two baselines, the best context key and the verifier."""
+    """Score the baselines, the best context key and the verifier.
+
+    `at_equal_false_hits` gives every baseline the threshold that spends the
+    verifier's false hits on this same data. That favors the baselines, since
+    their threshold is then picked on the data they are scored on.
+    """
     results = {
         name: by_similarity(task, by_name(name), embedder)
         for name in (QuestionOnly().name, frozen["best_context_key"])
     }
+    results |= {n: by_words(task, s, verifier.weights) for n, s in WORD_BASELINES.items()}
     results[VERIFIED] = by_verifier(task, VERIFIED_KEY, embedder, verifier)
     thresholds = {n: frozen["methods"][n]["threshold"] for n in results}
     draws = {n: bootstrap(r, thresholds[n])[:, 0] for n, r in results.items()}
+    spent = rates(results[VERIFIED], thresholds[VERIFIED]).false_hits
+    equal = {n: threshold_for_false_hits(r, spent) for n, r in results.items() if n != VERIFIED}
+    verified = bootstrap(results[VERIFIED], thresholds[VERIFIED])[:, 0]
     return {
         "size": size(task),
+        "at_equal_false_hits": {
+            n: {
+                **describe(results[n], t),
+                "verified_minus": interval(verified - bootstrap(results[n], t)[:, 0]),
+            }
+            for n, t in equal.items()
+        },
         "methods": {n: describe(r, thresholds[n]) for n, r in results.items()},
         "curves": {n: curve(r) for n, r in results.items()},
         "verified_minus": {

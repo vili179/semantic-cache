@@ -83,7 +83,7 @@ the project stays off the resume.
 
 ## Changes after the first run
 
-All of these were made after seeing development data only.
+Changes 1 to 8 were made after seeing development data only.
 
 1. **Opening questions use the rewrite.** In the QuAC part of QReCC, the
    annotator saw the topic on screen, so a conversation can open with "Where
@@ -116,3 +116,10 @@ All of these were made after seeing development data only.
    all development conversations.
 8. **Method 5, machine rewrites, was not run.** Only CAsT ships them, so there
    was no development data on which to choose its threshold.
+9. **Two word-only baselines were added after the first test results**, because
+   a reviewer asked whether plain word overlap would do as well. Their settings
+   and thresholds were chosen on development data, and each was scored on the
+   test data once. The verifier was not changed.
+10. **A comparison at equal false hits was added** at the same time. The frozen
+   thresholds leave the similarity baselines at a lower false hit rate than the
+   verifier, which makes them look worse than they are.

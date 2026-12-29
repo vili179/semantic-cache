@@ -6,9 +6,27 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from evaluation.data import LabeledTurn, build_task, load_qrecc, usable, without_pages
-from evaluation.metrics import Outcomes, Rates, bootstrap, choose_threshold, rates
-from semcache.keys import Turn, normalize
+from evaluation.data import (
+    Entry,
+    LabeledTurn,
+    Lookup,
+    Task,
+    build_task,
+    load_qrecc,
+    usable,
+    without_pages,
+)
+from evaluation.metrics import (
+    Outcomes,
+    Rates,
+    bootstrap,
+    choose_threshold,
+    rates,
+    threshold_for_false_hits,
+)
+from evaluation.words import bm25, by_words, rare_words
+from semcache.keys import Query, Turn, normalize
+from semcache.verifier import WordWeights
 
 
 def conversation(name: str, turns: int = 5) -> list[LabeledTurn]:
@@ -114,3 +132,38 @@ def test_bootstrap_centers_on_the_estimate() -> None:
 
 def test_normalize_ignores_case_and_punctuation() -> None:
     assert normalize("  What's   NEW? ") == "what s new"
+
+
+def test_equal_false_hits_spends_no_more_than_the_limit() -> None:
+    result = results([0.9, 0.8, 0.7, 0.6, 0.5, 0.4], [1, 0, 1, 0, 1, 0], [1, 0, 1, 0, 1, 0])
+    assert rates(result, threshold_for_false_hits(result, 0.0)).correct_hits == pytest.approx(1 / 3)
+    third = rates(result, threshold_for_false_hits(result, 1 / 3))
+    assert third.false_hits == pytest.approx(1 / 3)
+    assert third.correct_hits == pytest.approx(2 / 3)
+    assert rates(result, threshold_for_false_hits(result, 1.0)).correct_hits == 1
+
+
+def test_word_baselines_prefer_the_entry_about_the_same_person() -> None:
+    ada, alan = (Turn("who was ada lovelace?"),), (Turn("who was alan turing?"),)
+    task = Task(
+        entries=[
+            Entry("alan", Query("where was he born?", alan)),
+            Entry("ada", Query("where was she born?", ada)),
+        ],
+        lookups=[Lookup("c", "ada", Query("where was ada lovelace born?"), True)],
+    )
+    weights = WordWeights.fit(["where was it", "where was he", "who was she", "born free"])
+    for score in (bm25, rare_words):
+        assert by_words(task, score, weights).correct[0]
+
+
+def test_rare_words_distrusts_small_talk() -> None:
+    small_talk = Query("anything else?", (Turn("who was ada lovelace?"),))
+    named = Query("where was ada lovelace born?")
+    task = Task(
+        entries=[Entry("a", Query("anything else?", (Turn("what is gold?"),))), Entry("b", named)],
+        lookups=[Lookup("c", "x", small_talk, False), Lookup("d", "b", named, True)],
+    )
+    weights = WordWeights.fit(["anything else"] * 50 + ["where was it born"] * 5)
+    generic, specific = by_words(task, rare_words, weights).similarity
+    assert generic < specific
