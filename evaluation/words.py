@@ -56,8 +56,8 @@ def _shares(asked: sparse.csr_matrix, known: sparse.csr_matrix, weight: Scores) 
     """Weighted share of each asked row's words that each known row contains."""
     asked, known = asked.sign(), known.sign()
     total = np.maximum(asked @ weight, 1e-9)
-    covered: Scores = (asked.multiply(weight) @ known.T).toarray()
-    return covered / total[:, None]
+    covered = np.asarray((asked.multiply(weight) @ known.T).toarray(), dtype=np.float64)
+    return np.asarray(covered / total[:, None], dtype=np.float64)
 
 
 def bm25(task: Task, weights: WordWeights, k1: float = 1.2, b: float = 0.75) -> Scores:
@@ -74,8 +74,8 @@ def bm25(task: Task, weights: WordWeights, k1: float = 1.2, b: float = 0.75) -> 
     documents.data = documents.data * (k1 + 1) / (documents.data + norm[rows])
     asked = counts.of(counts.lookups, _questions).sign().multiply(counts.weight).tocsr()
     best = np.maximum(np.asarray(asked.sum(axis=1)).ravel() * (k1 + 1), 1e-9)
-    scores: Scores = (asked @ documents.T).toarray()
-    return scores / best[:, None]
+    scores = np.asarray((asked @ documents.T).toarray(), dtype=np.float64)
+    return np.asarray(scores / best[:, None], dtype=np.float64)
 
 
 def rare_words(task: Task, weights: WordWeights, evidence: float = 40.0) -> Scores:

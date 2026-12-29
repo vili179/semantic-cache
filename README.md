@@ -5,15 +5,17 @@ cache, because its meaning sits in the turns before it. This project measures
 which cache key handles such follow-ups, for teams that want to reuse LLM
 answers without serving wrong ones.
 
-**On 2,000 held-out conversations, the cache answered 67% of repeated questions
-and gave a wrong cached answer to 2.0% of new ones. The best similarity
-threshold, tuned to the same error budget, answered 0.9%.**
+**On 2,000 held-out conversations, at 2% wrong answers to new questions, the
+cache answered 67% of repeated questions. Comparing rare words without any
+embedding answered 47%. Embedding the conversation and setting a similarity
+threshold, the usual design, answered 7%.**
 
-![Correct hits against false hits for three methods. Retrieve then verify reaches 67% of repeats at 2% false hits. Both similarity methods stay below 20% even at 19% false hits.](docs/tradeoff.png)
+![Correct hits against false hits. At 2% false hits, retrieve then verify reaches 67% of repeats, rare words alone 47%, embedding similarity 7%. Above 10% false hits, rare words alone does as well as the verifier.](docs/tradeoff.png)
 
-It recognizes a follow-up and its standalone form. It does **not** recognize
-free rewordings: it accepted none of 1,524 same-meaning pairs written by
-doctors.
+The repeats are follow-ups paired with standalone versions that people wrote.
+Those versions reuse the rare words of the conversation, which helps every
+method that compares words. The cache does **not** recognize free rewordings:
+it accepted none of 1,524 same-meaning pairs written by doctors.
 
 ```
 ana: What is the impact of climate change on corn yields in the US?     model
@@ -43,21 +45,29 @@ data falls from 64% to 17%. Without the similarities it falls to 60%.
 
 ## Results
 
-Thresholds were chosen on QReCC train with at most 2% errors of each kind, then
-frozen and committed before the test data was scored.
+Settings and thresholds were chosen on QReCC train with at most 2% errors of
+each kind, then frozen and committed before the test data was scored.
 
-| Held-out data | Method | Repeats answered | New questions answered wrongly |
-|---|---|---:|---:|
-| QReCC test, 2,000 conversations | Question only | 0.0% | 1.9% |
-| | Whole conversation in one embedding | 0.9% (0.5 to 1.3) | 0.2% |
-| | **Retrieve, then verify** | **66.6% (64.6 to 68.6)** | **2.0% (1.4 to 2.6)** |
-| TREC CAsT 2020 to 2022, 69 conversations | Whole conversation in one embedding | 0.0% | 0.0% |
-| | **Retrieve, then verify** | **68.1% (56.5 to 78.3)** | **1.4% (0.0 to 4.3)** |
+**QReCC test, 2,000 conversations**
 
-Brackets are 95% bootstrap intervals over conversations. The verified cache
-also gave 0.8% of QReCC repeats the answer to a different question. Exact match
-scores zero here by design: only follow-ups whose wording differs from their
-standalone form are tested.
+| Method | Repeats answered, frozen threshold | New questions answered wrongly | Repeats answered at 2.0% wrong | Repeats given another question's answer at 2.0% wrong |
+|---|---:|---:|---:|---:|
+| Question only, embedded | 0.0% | 1.9% | 0.0% | 2.3% |
+| Whole conversation, embedded | 0.9% | 0.2% | 6.9% (5.8 to 8.0) | 10.1% |
+| BM25 | 10.3% | 0.4% | 20.1% (18.3 to 22.0) | 5.8% |
+| Rare-word overlap | 55.4% | 2.9% | 46.9% (44.8 to 49.0) | 0.7% |
+| **Retrieve, then verify** | **66.6%** | **2.0%** | **66.6% (64.6 to 68.6)** | **0.8%** |
+
+Brackets are 95% bootstrap intervals over conversations. The last two columns
+give each baseline the threshold that suits it best on the test data itself.
+The verifier's lead over rare words is 17 to 22 points.
+
+**TREC CAsT 2020 to 2022, 69 conversations.** Here the verifier does not beat
+rare words: 68.1% (56.5 to 78.3) against 73.9% (63.8 to 84.1) at 1.4% wrong
+answers. The difference is within noise.
+
+Exact match scores zero by design: only follow-ups whose wording differs from
+their standalone form are tested.
 
 A review of the 40 false hits found a handful that look like the same question
 with a missing label. Most are real errors, often vague turns such as "anything else?".
@@ -83,12 +93,18 @@ With 10,000 entries on a 4-core cloud CPU, a lookup takes 3.7 ms at the median
 and 4.3 ms at p95, plus 1.8 ms to embed the question with the local model.
 Nearly all of the lookup is the verifier; the vector scan takes 0.2 ms.
 
-## The main trade-off
+## What decided the design
 
-A verifier needs labeled pairs and only knows the kinds of repeats it was
-trained on, which is why rewordings fail. A bare threshold needs no training.
-The verifier won because no threshold was usable: at 5% false hits, the
-best similarity key still answered only about 10% of repeats.
+The project started as an embedding cache. Two measurements changed that:
+
+- **Similarity cannot decide.** "When did Charlie Parker die?" and "How old was
+  Charlie Parker at death?" score higher than most true repeats.
+- **Words carry most of the signal.** One word-overlap score answers 47% of
+  repeats, and embeddings add the step from there to 67%.
+
+The price of the verifier is labeled training pairs. It only knows the kinds of
+repeats it was trained on, which is why rewordings fail. Where more than about
+10% wrong answers are acceptable, the word score does as well without training.
 
 ## A mistake that changed the evaluation
 

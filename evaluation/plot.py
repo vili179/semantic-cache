@@ -15,32 +15,32 @@ INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 
 def main() -> None:
     tested = json.loads((RESULTS / "minilm-test.json").read_text())[0]["qrecc_test"]
-    names = list(tested["curves"])
-    labels = dict(
-        zip(
-            names,
-            ("Embed the question only", "Embed the whole conversation", "Retrieve, then verify"),
-            strict=True,
-        )
-    )
-    colors = dict(
-        zip((VERIFIED, names[1], names[0]), ("#257de0", "#f47230", "#00b894"), strict=True)
-    )
+    # Drawn in this order, which also fixes the colors.
+    series = {
+        VERIFIED: ("Retrieve, then verify", "#257de0"),
+        "rare-word overlap": ("Rare words only, no embedding", "#f47230"),
+        "joined, 20 turns": ("Embed the whole conversation", "#00b894"),
+    }
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11})
     figure, axis = plt.subplots(figsize=(8.6, 4.8), dpi=200)
-    for name in names:
+    for name, (label, color) in series.items():
         points = [(100 * x, 100 * y) for x, y in tested["curves"][name] if x <= 0.2]
-        axis.plot(*zip(*points, strict=True), color=colors[name], linewidth=2)
+        axis.plot(*zip(*points, strict=True), color=color, linewidth=2)
         axis.annotate(
-            labels[name], points[-1], (8, 0), textcoords="offset points", color=INK, va="center"
+            label,
+            points[-1],
+            (8, 6 if "Rare" in label else -4),
+            textcoords="offset points",
+            color=INK,
+            va="center",
         )
     chosen = tested["methods"][VERIFIED]
     x, y = 100 * chosen["false_hits"], 100 * chosen["correct_hits"]
-    axis.plot(x, y, "o", color=colors[VERIFIED], markersize=9, markeredgecolor="white", zorder=5)
+    axis.plot(x, y, "o", color=series[VERIFIED][1], markersize=9, markeredgecolor="white", zorder=5)
     axis.annotate(
         f"Threshold in use: {y:.0f}% of repeats,\n{x:.0f}% false hits",
         (x, y),
-        (14, -34),
+        (120, -8),
         textcoords="offset points",
         color=INK,
     )
@@ -52,7 +52,7 @@ def main() -> None:
     axis.tick_params(colors=MUTED, length=0)
     axis.spines[:].set_visible(False)
     figure.suptitle(
-        "Similarity alone cannot tell a repeat from a near miss",
+        "Rare words beat embedding similarity; combining them beats both",
         x=0.02,
         ha="left",
         color=INK,
