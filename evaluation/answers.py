@@ -4,7 +4,8 @@
     python -m evaluation.answers grade     # reads answers.json
 
 A separate script sends the prompts, so that they can go out from the machine
-that holds the key and within a free daily quota.
+that holds the key and within a free daily quota. The support and agreement marks
+were made by reading each answer and are kept in results/answer-review.json.
 """
 
 import argparse
@@ -47,17 +48,33 @@ def prepare(data: Path, folder: Path) -> None:
     (folder / "prompts.json").write_text(json.dumps(rows))
 
 
+def summarize_review(attempted: list[int], marks: dict[str, Any]) -> dict[str, Any]:
+    """Share of the attempted answers without a mark, for each kind of mark."""
+    draws = np.random.default_rng(0).integers(0, len(attempted), (2000, len(attempted)))
+    report: dict[str, Any] = {"answers_read": len(attempted)}
+    for name, mark in (("supported", "not_supported"), ("agrees", "differs_from_reference")):
+        if stray := set(marks[mark]) - set(attempted):
+            raise ValueError(f"{mark} lists answers that were never given: {sorted(stray)}")
+        good = np.array([i not in marks[mark] for i in attempted])
+        report[name] = int(good.sum())
+        report[f"{name}_95"] = interval(good[draws].mean(axis=1))
+    return report
+
+
 def grade(folder: Path) -> dict[str, Any]:
     rows = json.loads((folder / "prompts.json").read_text())
     answers: dict[str, str] = json.loads((folder / "answers.json").read_text())
-    scores, refused = [], {True: [0, 0], False: [0, 0]}
+    scores, attempted, refused = [], [], {True: [0, 0], False: [0, 0]}
     for i, row in enumerate(rows):
         pair = [answers.get(f"{i}/{arm}") for arm in ("retrieved", "conversation")]
         if None in pair or not row["reference"]:
             continue
         words = set(row["reference"])
         scores.append([len(words & set(normalize(a or "").split())) / len(words) for a in pair])
-        refused[row["found"]][0] += (pair[0] or "").strip() == NOT_FOUND
+        declined = (pair[0] or "").strip() == NOT_FOUND
+        if not declined:
+            attempted.append(i)
+        refused[row["found"]][0] += declined
         refused[row["found"]][1] += 1
     score = np.array(scores)
     draws = np.random.default_rng(0).integers(0, len(score), (2000, len(score)))
@@ -71,6 +88,9 @@ def grade(folder: Path) -> dict[str, Any]:
         "difference_95": interval(means[:, 0] - means[:, 1]),
         "said_not_found_when_passage_was_right": refused[True],
         "said_not_found_when_passage_was_missing": refused[False],
+        "review": summarize_review(
+            attempted, json.loads((RESULTS / "answer-review.json").read_text())
+        ),
     }
 
 

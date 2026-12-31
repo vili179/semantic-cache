@@ -76,6 +76,13 @@ verifier still leads rare words by 17 to 22 points.
 - **On a second source, the verifier does not win.** On 69 TREC CAsT
   conversations it answered 68.1% (56.5 to 78.3) of repeats and rare words 73.9%
   (63.8 to 84.1), both at 1.4% wrong. The difference is within noise.
+- **A larger embedding model does not help here.** Gemini's embeddings were tested
+  on 242 conversations, the most its free quota covered. The verifier answered
+  54.6% (48.4 to 60.3) of repeats with them and 68.2% (62.0 to 74.0) with MiniLM,
+  the small local model used everywhere else. Both gave
+  under 2% wrong answers. With Gemini, the lead over rare words is within noise (4
+  points behind to 11 ahead). Shortening its vectors gave anything from 42% to 66%,
+  in no order, so 242 conversations are too few to pick a length.
 - **The repeats favor word matching.** They are follow-ups paired with standalone
   versions that people wrote, and those reuse the rare words of the
   conversation.
@@ -100,8 +107,26 @@ earlier questions. Fusion adds 5.4 points (3.6 to 7.2) over embeddings alone.
 The corpus is every Wikipedia section in QuAC: 7,843 sections, cut into 40,344
 passages of about 100 words. Searching all of Wikipedia would be harder. Each
 QuAC conversation also stays on one section, so earlier questions help more here
-than in a chat that changes topic. The quality of the generated answers has not
-been measured yet.
+than in a chat that changes topic.
+
+### Answering from the passages
+
+`gemini-3.5-flash-lite` answered the first 100 of those held-out questions twice:
+once with the five passages, once from the conversation alone.
+
+| | With passages | Without |
+|---|---:|---:|
+| Share of the reference answer's words | 44.6% | 28.7% |
+
+The passages add 15.9 points (8.6 to 23.7). The reference comes from the same
+article as the passages, so this score favors answers that stay close to it.
+
+- **It declines often.** The model said the sources lack the answer 26 times. In
+  21 of those, a right passage was in front of it.
+- **When it answers, it stays with the sources.** The passages support 71 of the
+  other 74 answers (96%, interval 91 to 100), and 54 agree with the reference
+  (73%, 64 to 82). Many of the rest answer an open question with a different fact.
+  Claude, an AI model, made these judgments by reading each answer.
 
 ### What it saves depends on the traffic
 
@@ -190,11 +215,14 @@ Reproduce the numbers:
 ```bash
 python -m evaluation.run develop       # results/minilm-frozen.json
 python -m evaluation.run test          # results/minilm-test.json
+python -m evaluation.run develop --development-size 242
+python -m evaluation.run test --development-size 242 --test-size 242
 python -m evaluation.extras            # results/extras.json: rewordings, traffic, speed
 python -m evaluation.build_service     # artifacts/, which the next command reads
 python -m evaluation.exact             # results/exact.json
 python -m evaluation.retrieval develop # results/retrieval-frozen.json
 python -m evaluation.retrieval test    # results/retrieval-test.json
+python -m evaluation.answers grade     # results/answers.json, needs the generated answers
 python -m evaluation.plot              # docs/tradeoff.png
 ```
 

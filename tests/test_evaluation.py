@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from evaluation.answers import summarize_review
 from evaluation.data import (
     Entry,
     LabeledTurn,
@@ -167,3 +168,13 @@ def test_rare_words_distrusts_small_talk() -> None:
     weights = WordWeights.fit(["anything else"] * 50 + ["where was it born"] * 5)
     generic, specific = by_words(task, rare_words, weights).similarity
     assert generic < specific
+
+
+def test_review_counts_only_answers_that_were_given() -> None:
+    marks = {"not_supported": [2], "differs_from_reference": [2, 5]}
+
+    report = summarize_review([0, 2, 5, 7], marks)
+
+    assert (report["answers_read"], report["supported"], report["agrees"]) == (4, 3, 2)
+    with pytest.raises(ValueError, match="never given"):
+        summarize_review([0, 5, 7], marks)

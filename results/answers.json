@@ -1,0 +1,32 @@
+{
+  "questions": 100,
+  "answered_both_ways": 100,
+  "failed_calls": 0,
+  "reference_words_with_passages": 0.4459,
+  "reference_words_without": 0.2871,
+  "difference_95": [
+    0.0858,
+    0.237
+  ],
+  "said_not_found_when_passage_was_right": [
+    21,
+    88
+  ],
+  "said_not_found_when_passage_was_missing": [
+    5,
+    12
+  ],
+  "review": {
+    "answers_read": 74,
+    "supported": 71,
+    "supported_95": [
+      0.9054,
+      1.0
+    ],
+    "agrees": 54,
+    "agrees_95": [
+      0.6351,
+      0.8243
+    ]
+  }
+}

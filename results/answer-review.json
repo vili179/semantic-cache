@@ -1,0 +1,5 @@
+{
+  "reader": "Claude, an AI model",
+  "not_supported": [12, 49, 58],
+  "differs_from_reference": [4, 7, 9, 13, 18, 25, 27, 37, 46, 47, 54, 55, 61, 83, 84, 85, 88, 97, 98, 99]
+}
