@@ -2,8 +2,10 @@
 
     python -m evaluation.run develop --model minilm
     python -m evaluation.run test --model minilm
+    python -m evaluation.run develop --development-size 242 --test-size 242
 
-`develop` writes `results/<model>-frozen.json`. `test` only reads it.
+`develop` writes `results/<model>-frozen.json`. `test` only reads it. A run on
+fewer conversations has its size in the file name.
 """
 
 import argparse
@@ -45,6 +47,7 @@ from semcache.verifier import (
 )
 
 BUDGET = 0.02
+FULL_SIZE = 3000
 DEVELOPMENT_SEED, TEST_SEED = 11, 12
 RESULTS = Path("results")
 VERIFIED_KEY = WeightedAverage(20, 0.35)
@@ -171,7 +174,7 @@ def main() -> None:
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--minilm", type=Path, default=Path("data/minilm"))
     parser.add_argument("--store", type=Path, default=Path("data/embeddings.sqlite"))
-    parser.add_argument("--development-size", type=int, default=3000)
+    parser.add_argument("--development-size", type=int, default=FULL_SIZE)
     parser.add_argument("--test-size", type=int, default=2000)
     args = parser.parse_args()
 
@@ -192,12 +195,14 @@ def main() -> None:
         return
 
     local = args.model == "minilm"
+    size_name = "" if args.development_size == FULL_SIZE else f"-{args.development_size}"
+    run_name = f"{args.model}{size_name}"
     embedder = make_embedder(args)
     sizes: list[Embedder] = (
         [embedder] if local else [embedder, *(Truncated(embedder, d) for d in DIMENSIONS[1:])]
     )
     RESULTS.mkdir(exist_ok=True)
-    frozen_path = RESULTS / f"{args.model}-frozen.json"
+    frozen_path = RESULTS / f"{run_name}-frozen.json"
     if args.step == "develop":
         keys = CONTEXT_KEYS if local else FRUGAL_KEYS
         frozen = {
@@ -218,7 +223,7 @@ def main() -> None:
                 **{n: held_out(t, one, verifier, chosen) for n, t in tests.items()},
             }
         )
-    (RESULTS / f"{args.model}-test.json").write_text(json.dumps(report, indent=2) + "\n")
+    (RESULTS / f"{run_name}-test.json").write_text(json.dumps(report, indent=2) + "\n")
 
 
 if __name__ == "__main__":

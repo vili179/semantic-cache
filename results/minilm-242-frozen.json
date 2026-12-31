@@ -1,0 +1,283 @@
+{
+  "budget": 0.02,
+  "size": {
+    "conversations": 242,
+    "entries": 939,
+    "repeat_lookups": 242,
+    "new_lookups": 242
+  },
+  "runs": [
+    {
+      "embedder": "all-MiniLM-L6-v2",
+      "best_context_key": "joined, 1 turns",
+      "methods": {
+        "question only": {
+          "threshold": 0.967974,
+          "nearest_is_right": 0.4174,
+          "correct_hits": 0.0041,
+          "false_hits": 0.0165,
+          "wrong_entries": 0.0165,
+          "correct_hits_95": [
+            0.0,
+            0.0124
+          ],
+          "false_hits_95": [
+            0.0041,
+            0.0331
+          ],
+          "wrong_entries_95": [
+            0.0041,
+            0.0331
+          ]
+        },
+        "joined, 1 turns": {
+          "threshold": 0.971749,
+          "nearest_is_right": 0.4256,
+          "correct_hits": 0.0124,
+          "false_hits": 0.0,
+          "wrong_entries": 0.0165,
+          "correct_hits_95": [
+            0.0,
+            0.0289
+          ],
+          "false_hits_95": [
+            0.0,
+            0.0
+          ],
+          "wrong_entries_95": [
+            0.0041,
+            0.0331
+          ]
+        },
+        "joined, 3 turns": {
+          "threshold": 0.973782,
+          "nearest_is_right": 0.4669,
+          "correct_hits": 0.0124,
+          "false_hits": 0.0,
+          "wrong_entries": 0.0165,
+          "correct_hits_95": [
+            0.0,
+            0.0289
+          ],
+          "false_hits_95": [
+            0.0,
+            0.0
+          ],
+          "wrong_entries_95": [
+            0.0041,
+            0.0331
+          ]
+        },
+        "joined, 20 turns": {
+          "threshold": 0.971749,
+          "nearest_is_right": 0.4835,
+          "correct_hits": 0.0124,
+          "false_hits": 0.0,
+          "wrong_entries": 0.0165,
+          "correct_hits_95": [
+            0.0,
+            0.0289
+          ],
+          "false_hits_95": [
+            0.0,
+            0.0
+          ],
+          "wrong_entries_95": [
+            0.0041,
+            0.0331
+          ]
+        },
+        "joined, 1 turns with answers": {
+          "threshold": 0.942446,
+          "nearest_is_right": 0.3884,
+          "correct_hits": 0.0,
+          "false_hits": 0.0124,
+          "wrong_entries": 0.0165,
+          "correct_hits_95": [
+            0.0,
+            0.0
+          ],
+          "false_hits_95": [
+            0.0,
+            0.0289
+          ],
+          "wrong_entries_95": [
+            0.0041,
+            0.0331
+          ]
+        },
+        "weighted, 3 turns, history 0.35": {
+          "threshold": 0.956916,
+          "nearest_is_right": 0.5785,
+          "correct_hits": 0.0,
+          "false_hits": 0.0041,
+          "wrong_entries": 0.0165,
+          "correct_hits_95": [
+            0.0,
+            0.0
+          ],
+          "false_hits_95": [
+            0.0,
+            0.0124
+          ],
+          "wrong_entries_95": [
+            0.0041,
+            0.0331
+          ]
+        },
+        "weighted, 3 turns, history 0.5": {
+          "threshold": 0.962105,
+          "nearest_is_right": 0.562,
+          "correct_hits": 0.0,
+          "false_hits": 0.0,
+          "wrong_entries": 0.0165,
+          "correct_hits_95": [
+            0.0,
+            0.0
+          ],
+          "false_hits_95": [
+            0.0,
+            0.0
+          ],
+          "wrong_entries_95": [
+            0.0041,
+            0.0331
+          ]
+        },
+        "weighted, 20 turns, history 0.35": {
+          "threshold": 0.958513,
+          "nearest_is_right": 0.5909,
+          "correct_hits": 0.0,
+          "false_hits": 0.0041,
+          "wrong_entries": 0.0165,
+          "correct_hits_95": [
+            0.0,
+            0.0
+          ],
+          "false_hits_95": [
+            0.0,
+            0.0124
+          ],
+          "wrong_entries_95": [
+            0.0041,
+            0.0331
+          ]
+        },
+        "weighted, 20 turns, history 0.5": {
+          "threshold": 0.958513,
+          "nearest_is_right": 0.5785,
+          "correct_hits": 0.0,
+          "false_hits": 0.0,
+          "wrong_entries": 0.0165,
+          "correct_hits_95": [
+            0.0,
+            0.0
+          ],
+          "false_hits_95": [
+            0.0,
+            0.0
+          ],
+          "wrong_entries_95": [
+            0.0041,
+            0.0331
+          ]
+        },
+        "BM25": {
+          "threshold": 0.446046,
+          "nearest_is_right": 0.5661,
+          "correct_hits": 0.1322,
+          "false_hits": 0.0083,
+          "wrong_entries": 0.0165,
+          "correct_hits_95": [
+            0.0909,
+            0.1736
+          ],
+          "false_hits_95": [
+            0.0,
+            0.0207
+          ],
+          "wrong_entries_95": [
+            0.0041,
+            0.0331
+          ]
+        },
+        "rare-word overlap": {
+          "threshold": 0.439177,
+          "nearest_is_right": 0.9545,
+          "correct_hits": 0.4091,
+          "false_hits": 0.0165,
+          "wrong_entries": 0.0041,
+          "correct_hits_95": [
+            0.3471,
+            0.4711
+          ],
+          "false_hits_95": [
+            0.0041,
+            0.0331
+          ],
+          "wrong_entries_95": [
+            0.0,
+            0.0124
+          ]
+        },
+        "verified": {
+          "threshold": 0.887145,
+          "nearest_is_right": 0.9174,
+          "correct_hits": 0.6818,
+          "false_hits": 0.0165,
+          "wrong_entries": 0.0165,
+          "correct_hits_95": [
+            0.624,
+            0.7397
+          ],
+          "false_hits_95": [
+            0.0041,
+            0.0372
+          ],
+          "wrong_entries_95": [
+            0.0041,
+            0.0331
+          ]
+        },
+        "verified, similarities only": {
+          "threshold": 0.80502,
+          "nearest_is_right": 0.6405,
+          "correct_hits": 0.1653,
+          "false_hits": 0.0165,
+          "wrong_entries": 0.0124,
+          "correct_hits_95": [
+            0.1198,
+            0.2107
+          ],
+          "false_hits_95": [
+            0.0041,
+            0.0331
+          ],
+          "wrong_entries_95": [
+            0.0,
+            0.0289
+          ]
+        },
+        "verified, words only": {
+          "threshold": 0.744107,
+          "nearest_is_right": 0.9339,
+          "correct_hits": 0.6612,
+          "false_hits": 0.0165,
+          "wrong_entries": 0.0,
+          "correct_hits_95": [
+            0.5992,
+            0.719
+          ],
+          "false_hits_95": [
+            0.0041,
+            0.0372
+          ],
+          "wrong_entries_95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ]
+}

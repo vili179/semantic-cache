@@ -125,6 +125,11 @@ Changes 1 to 8 were made after seeing development data only.
    question paired with itself. The conversation is now compared as text before
    any embedding. No test lookup has a word-for-word match, so no reported number
    changes (`results/exact.json`).
+12. **The Gemini run uses 242 conversations on each side.** The free quota
+   allowed 4,000 embeddings in four days, and 242 is the largest equal size that
+   they cover. MiniLM is run again on the same 242 and 242, so that the two
+   models are compared on the same data and the same amount of training.
+   Written before either small run was scored.
 
 # Retrieval protocol
 
